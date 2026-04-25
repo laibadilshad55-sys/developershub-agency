@@ -1,0 +1,8 @@
+{
+    "require": {
+        "firebase/php-jwt": "5.5.1"
+    },
+    "config": {
+        "allow-plugins": false
+    }
+}

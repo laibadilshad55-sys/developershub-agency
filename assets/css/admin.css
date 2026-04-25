@@ -1,0 +1,17 @@
+.sidebar .nav-link {
+    transition all 0.3s;
+}
+
+.sidebar .nav-linkhover {
+    background #34495e;
+    padding-left 30px;
+}
+
+.table th {
+    background #2c3e50;
+    color white;
+}
+
+.btn-sm {
+    margin 0 2px;
+}

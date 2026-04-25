@@ -1,0 +1,95 @@
+# ==========================================
+# DEVELOPERS HUB AGENCY - COMPLETE .gitignore
+# ==========================================
+
+# === DATABASE FILES ===
+db.php
+developershub.sql
+*.sql
+*.sqlite
+*.db
+config/database.php
+includes/db.php
+
+# === JWT & AUTHENTICATION FILES ===
+jwt.php
+jwt_manual.php
+jwt_config.php
+jwt_secret.php
+auth_config.php
+api_keys.php
+*.pem
+*.key
+*.crt
+
+# === ENVIRONMENT FILES ===
+.env
+.env.local
+.env.production
+.env.example  # (track this, but ignore .env)
+
+# === LOG FILES ===
+*.log
+error_log
+logs/
+debug.log
+
+# === BACKUP FILES ===
+*.bak
+*.backup
+*.old
+*.swp
+
+# === OS FILES ===
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# === IDE FILES ===
+.vscode/
+.idea/
+*.code-workspace
+
+# === TEMP FILES ===
+temp/
+tmp/
+*.tmp
+cache/
+
+# === UPLOADS ===
+uploads/
+assets/uploads/
+*.zip
+*.rar
+
+# === SESSION FILES ===
+sessions/
+session_*
+
+# === TEST FILES (optional) ===
+test_*.php
+*_test.php
+debug_*.php
+
+# === COMPOSER (if using) ===
+vendor/
+composer.lock
+composer.phar
+
+# === NODE MODULES ===
+node_modules/
+package-lock.json
+
+# === ERROR REPORTS ===
+error_report.txt
+php_errors.log
+
+# Environment files (real ones)
+.env
+.env.local
+.env.production
+!.env.example   # Track example file
+
+# Config with real credentials
+config/database.php
+config/load_env.php  # No, keep this - it doesn't contain secrets
