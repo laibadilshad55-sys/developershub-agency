@@ -4,6 +4,15 @@ if(!isset($_SESSION['admin_id'])) {
     header('Location: login.php');
     exit();
 }
+require_once '../config/db.php';  // ← YEH IMPORTANT HAI
+
+require_once 'permissions.php';
+
+// Check permission
+if(!hasPermission('view_services')) {
+    header('Location: dashboard.php?error=access_denied');
+    exit();
+}
 
 if($_SERVER['REQUEST_METHOD'] == 'POST') {
     require_once '../config/db.php';
@@ -16,7 +25,7 @@ if($_SERVER['REQUEST_METHOD'] == 'POST') {
     $stmt = $pdo->prepare("INSERT INTO users (username, password, email, role) VALUES (?, ?, ?, ?)");
     
     if($stmt->execute([$username, $password, $email, $role])) {
-        header('Location: users.php?msg=added');
+        header('Location: view_users.php?msg=added');
     } else {
         $error = "Username already exists!";
     }
@@ -55,16 +64,15 @@ if($_SERVER['REQUEST_METHOD'] == 'POST') {
                                 <label>Email *</label>
                                 <input type="email" name="email" class="form-control" required>
                             </div>
-                            <div class="mb-3">
-                                <label>Role</label>
-                                <select name="role" class="form-control">
-                                    <option value="admin">Admin</option>
-                                    <option value="editor">Editor</option>
-                                    <option value="viewer">Viewer</option>
-                                </select>
-                            </div>
+                           <select name="role" class="form-control">
+    
+    <option value="admin">Admin</option>
+    <option value="manager">Manager</option>
+    <option value="editor">Editor</option>
+    <option value="viewer">Viewer</option>
+</select>
                             <button type="submit" class="btn btn-primary">Add User</button>
-                            <a href="users.php" class="btn btn-secondary">Cancel</a>
+                            <a href="view_users.php" class="btn btn-secondary">Cancel</a>
                         </form>
                     </div>
                 </div>

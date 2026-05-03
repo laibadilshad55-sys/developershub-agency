@@ -5,13 +5,41 @@ if(!isset($_SESSION['admin_id'])) {
     exit();
 }
 require_once '../config/db.php';
+require_once 'permissions.php';
 
-// Get counts from your tables
+// Get counts based on permissions
 $services_count = $pdo->query("SELECT COUNT(*) FROM services")->fetchColumn();
 $portfolio_count = $pdo->query("SELECT COUNT(*) FROM portfolio")->fetchColumn();
-$inquiries_count = $pdo->query("SELECT COUNT(*) FROM inquiries")->fetchColumn();
-$bookings_count = $pdo->query("SELECT COUNT(*) FROM bookings")->fetchColumn();
-$users_count = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
+
+// Only show inquiries count if user has permission
+$inquiries_count = 0;
+if(hasPermission('view_inquiries')) {
+    $inquiries_count = $pdo->query("SELECT COUNT(*) FROM inquiries")->fetchColumn();
+}
+
+// Only show bookings count if user has permission
+$bookings_count = 0;
+if(hasPermission('view_bookings')) {
+    $bookings_count = $pdo->query("SELECT COUNT(*) FROM bookings")->fetchColumn();
+}
+
+// Only show users count if user has permission
+$users_count = 0;
+if(hasPermission('view_users')) {
+    $users_count = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
+}
+
+// Get recent inquiries (only if has permission)
+$recent_inquiries = [];
+if(hasPermission('view_inquiries')) {
+    $recent_inquiries = $pdo->query("SELECT * FROM inquiries ORDER BY id DESC LIMIT 5")->fetchAll();
+}
+
+// Get recent bookings (only if has permission)
+$recent_bookings = [];
+if(hasPermission('view_bookings')) {
+    $recent_bookings = $pdo->query("SELECT * FROM bookings ORDER BY id DESC LIMIT 5")->fetchAll();
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -120,6 +148,15 @@ $users_count = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
             color: #2c3e50;
         }
         
+        .role-badge {
+            background: #6c5ce7;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+        
         .admin-badge {
             background: #3498db;
             color: white;
@@ -153,33 +190,7 @@ $users_count = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
             <h5 class="text-white mt-2">DevelopersHub</h5>
             <span class="admin-badge d-inline-block mt-2">Admin Panel</span>
         </div>
-        <nav class="nav flex-column">
-            <a href="dashboard.php" class="nav-link active">
-                <i class="fas fa-tachometer-alt"></i> Dashboard
-            </a>
-            <a href="view_services.php" class="nav-link">
-                <i class="fas fa-cogs"></i> Services
-            </a>
-            <a href="view_portfolio.php" class="nav-link">
-                <i class="fas fa-briefcase"></i> Portfolio
-            </a>
-            <a href="view_inquiries.php" class="nav-link">
-                <i class="fas fa-envelope"></i> Inquiries
-            </a>
-            <a href="view_bookings.php" class="nav-link">
-                <i class="fas fa-calendar"></i> Bookings
-            </a>
-            <a href="view_users.php" class="nav-link">
-                <i class="fas fa-users"></i> Users
-            </a>
-            <hr>
-            <a href="../index.php" class="nav-link">
-                <i class="fas fa-globe"></i> View Website
-            </a>
-            <a href="logout.php" class="nav-link">
-                <i class="fas fa-sign-out-alt"></i> Logout
-            </a>
-        </nav>
+        <?php include 'sidebar.php'; ?>
     </div>
     
     <!-- Main Content -->
@@ -187,6 +198,7 @@ $users_count = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
         <div class="top-bar">
             <div>
                 <span class="welcome-text">Welcome, <?php echo $_SESSION['admin_username']; ?>!</span>
+                <span class="role-badge"><?php echo ucfirst($_SESSION['admin_role'] ?? 'Viewer'); ?></span>
                 <br>
                 <small class="text-muted">Manage your website content from here</small>
             </div>
@@ -195,8 +207,9 @@ $users_count = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
             </a>
         </div>
         
-        <!-- Stats Cards -->
+        <!-- Stats Cards - Based on Role -->
         <div class="row mt-3">
+            <!-- Services - Everyone can see -->
             <div class="col-md-4">
                 <div class="stats-card" onclick="window.location.href='view_services.php'">
                     <i class="fas fa-cogs fa-2x text-primary"></i>
@@ -205,6 +218,8 @@ $users_count = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
                     <small class="text-muted">Click to manage services</small>
                 </div>
             </div>
+            
+            <!-- Portfolio - Everyone can see -->
             <div class="col-md-4">
                 <div class="stats-card" onclick="window.location.href='view_portfolio.php'">
                     <i class="fas fa-briefcase fa-2x text-success"></i>
@@ -213,6 +228,9 @@ $users_count = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
                     <small class="text-muted">Click to manage portfolio</small>
                 </div>
             </div>
+            
+            <!-- Inquiries - Only if has permission -->
+            <?php if(hasPermission('view_inquiries')): ?>
             <div class="col-md-4">
                 <div class="stats-card" onclick="window.location.href='view_inquiries.php'">
                     <i class="fas fa-envelope fa-2x text-warning"></i>
@@ -221,6 +239,10 @@ $users_count = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
                     <small class="text-muted">Click to view messages</small>
                 </div>
             </div>
+            <?php endif; ?>
+            
+            <!-- Bookings - Only if has permission -->
+            <?php if(hasPermission('view_bookings')): ?>
             <div class="col-md-4">
                 <div class="stats-card" onclick="window.location.href='view_bookings.php'">
                     <i class="fas fa-calendar fa-2x text-info"></i>
@@ -229,6 +251,10 @@ $users_count = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
                     <small class="text-muted">Click to manage appointments</small>
                 </div>
             </div>
+            <?php endif; ?>
+            
+            <!-- Users - Only if has permission -->
+            <?php if(hasPermission('view_users')): ?>
             <div class="col-md-4">
                 <div class="stats-card" onclick="window.location.href='view_users.php'">
                     <i class="fas fa-users fa-2x text-danger"></i>
@@ -237,6 +263,9 @@ $users_count = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
                     <small class="text-muted">Click to manage users</small>
                 </div>
             </div>
+            <?php endif; ?>
+            
+            <!-- Website - Everyone can see -->
             <div class="col-md-4">
                 <div class="stats-card" onclick="window.open('../index.php', '_blank')">
                     <i class="fas fa-globe fa-2x text-primary"></i>
@@ -247,7 +276,7 @@ $users_count = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
             </div>
         </div>
         
-        <!-- Quick Actions -->
+        <!-- Quick Actions - Based on Role -->
         <div class="row mt-4">
             <div class="col-12">
                 <div class="card">
@@ -256,80 +285,84 @@ $users_count = $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
                     </div>
                     <div class="card-body">
                         <div class="row">
+                            <?php if(hasPermission('add_services')): ?>
                             <div class="col-md-3 mb-2">
                                 <a href="add_service.php" class="btn btn-outline-primary w-100">
                                     <i class="fas fa-plus"></i> Add Service
                                 </a>
                             </div>
+                            <?php endif; ?>
+                            
+                            <?php if(hasPermission('add_portfolio')): ?>
                             <div class="col-md-3 mb-2">
                                 <a href="add_portfolio.php" class="btn btn-outline-success w-100">
                                     <i class="fas fa-plus"></i> Add Portfolio
                                 </a>
                             </div>
+                            <?php endif; ?>
+                            
+                            <?php if(hasPermission('view_inquiries')): ?>
                             <div class="col-md-3 mb-2">
                                 <a href="view_inquiries.php" class="btn btn-outline-warning w-100">
                                     <i class="fas fa-envelope"></i> Check Inquiries
                                 </a>
                             </div>
+                            <?php endif; ?>
+                            
+                            <?php if(hasPermission('view_bookings')): ?>
                             <div class="col-md-3 mb-2">
                                 <a href="view_bookings.php" class="btn btn-outline-info w-100">
                                     <i class="fas fa-calendar"></i> View Bookings
                                 </a>
                             </div>
+                            <?php endif; ?>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
         
-        <!-- Recent Activity Section -->
+        <!-- Recent Activity Section - Based on Role -->
         <div class="row mt-4">
+            <!-- Recent Inquiries - Only if has permission -->
+            <?php if(hasPermission('view_inquiries') && count($recent_inquiries) > 0): ?>
             <div class="col-md-6">
                 <div class="card">
                     <div class="card-header bg-success text-white">
                         <h5 class="mb-0"><i class="fas fa-question-circle"></i> Recent Inquiries</h5>
                     </div>
                     <div class="card-body">
-                        <?php
-                        $recent_inquiries = $pdo->query("SELECT * FROM inquiries ORDER BY id DESC LIMIT 5")->fetchAll();
-                        if(count($recent_inquiries) > 0) {
-                            foreach($recent_inquiries as $inquiry) {
-                                echo '<div class="border-bottom mb-2 pb-2">
-                                    <strong>' . htmlspecialchars($inquiry['name']) . '</strong><br>
-                                    <small>' . htmlspecialchars(substr($inquiry['message'], 0, 50)) . '...</small>
-                                    <span class="badge bg-secondary float-end">' . date('M d', strtotime($inquiry['created_at'])) . '</span>
-                                </div>';
-                            }
-                        } else {
-                            echo '<p class="text-muted">No inquiries yet.</p>';
-                        }
-                        ?>
+                        <?php foreach($recent_inquiries as $inquiry): ?>
+                            <div class="border-bottom mb-2 pb-2">
+                                <strong><?php echo htmlspecialchars($inquiry['name']); ?></strong><br>
+                                <small><?php echo htmlspecialchars(substr($inquiry['message'], 0, 50)); ?>...</small>
+                                <span class="badge bg-secondary float-end"><?php echo date('M d', strtotime($inquiry['created_at'])); ?></span>
+                            </div>
+                        <?php endforeach; ?>
                     </div>
                 </div>
             </div>
+            <?php endif; ?>
+            
+            <!-- Recent Bookings - Only if has permission -->
+            <?php if(hasPermission('view_bookings') && count($recent_bookings) > 0): ?>
             <div class="col-md-6">
                 <div class="card">
                     <div class="card-header bg-info text-white">
                         <h5 class="mb-0"><i class="fas fa-calendar-check"></i> Recent Bookings</h5>
                     </div>
                     <div class="card-body">
-                        <?php
-                        $recent_bookings = $pdo->query("SELECT * FROM bookings ORDER BY id DESC LIMIT 5")->fetchAll();
-                        if(count($recent_bookings) > 0) {
-                            foreach($recent_bookings as $booking) {
-                                echo '<div class="border-bottom mb-2 pb-2">
-                                    <strong>' . htmlspecialchars($booking['client_name']) . '</strong> - ' . $booking['service_type'] . '<br>
-                                    <small>' . $booking['appointment_date'] . ' at ' . $booking['appointment_time'] . '</small>
-                                    <span class="badge bg-' . ($booking['status'] == 'pending' ? 'warning' : 'success') . ' float-end">' . $booking['status'] . '</span>
-                                </div>';
-                            }
-                        } else {
-                            echo '<p class="text-muted">No bookings yet.</p>';
-                        }
-                        ?>
+                        <?php foreach($recent_bookings as $booking): ?>
+                            <div class="border-bottom mb-2 pb-2">
+                                <strong><?php echo htmlspecialchars($booking['client_name']); ?></strong> - <?php echo $booking['service_type']; ?><br>
+                                <small><?php echo $booking['appointment_date']; ?> at <?php echo $booking['appointment_time']; ?></small>
+                                <span class="badge bg-<?php echo ($booking['status'] == 'pending' ? 'warning' : 'success'); ?> float-end"><?php echo $booking['status']; ?></span>
+                            </div>
+                        <?php endforeach; ?>
                     </div>
                 </div>
             </div>
+            <?php endif; ?>
         </div>
     </div>
     

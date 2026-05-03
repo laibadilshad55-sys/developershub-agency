@@ -4,7 +4,15 @@ if(!isset($_SESSION['admin_id'])) {
     header('Location: login.php');
     exit();
 }
-require_once '../config/db.php';
+require_once '../config/db.php';  // ← YEH IMPORTANT HAI
+
+require_once 'permissions.php';
+
+// Check permission
+if(!hasPermission('view_services')) {
+    header('Location: dashboard.php?error=access_denied');
+    exit();
+}
 
 // Handle delete
 if(isset($_GET['delete']) && $_GET['delete'] != $_SESSION['admin_id']) {
@@ -15,8 +23,17 @@ if(isset($_GET['delete']) && $_GET['delete'] != $_SESSION['admin_id']) {
     exit();
 }
 
-$stmt = $pdo->query("SELECT * FROM users ORDER BY id DESC");
-$users = $stmt->fetchAll();
+// Check if created_at column exists, if not, select without it
+try {
+    $stmt = $pdo->query("SELECT * FROM users ORDER BY id DESC");
+    $users = $stmt->fetchAll();
+    $has_created_at = true;
+} catch(PDOException $e) {
+    // If created_at doesn't exist, select specific columns
+    $stmt = $pdo->query("SELECT id, username, email, role FROM users ORDER BY id DESC");
+    $users = $stmt->fetchAll();
+    $has_created_at = false;
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -91,13 +108,11 @@ $users = $stmt->fetchAll();
                 
                 <?php if(isset($_GET['msg'])): ?>
                     <div class="alert alert-success alert-dismissible fade show" role="alert">
-                        <?php if($_GET['msg'] == 'added'): ?>
-                            User added successfully!
-                        <?php elseif($_GET['msg'] == 'updated'): ?>
-                            User updated successfully!
-                        <?php elseif($_GET['msg'] == 'deleted'): ?>
-                            User deleted successfully!
-                        <?php endif; ?>
+                        <?php 
+                        if($_GET['msg'] == 'added') echo 'User added successfully!';
+                        elseif($_GET['msg'] == 'updated') echo 'User updated successfully!';
+                        elseif($_GET['msg'] == 'deleted') echo 'User deleted successfully!';
+                        ?>
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
                 <?php endif; ?>
@@ -110,7 +125,9 @@ $users = $stmt->fetchAll();
                                 <th>Username</th>
                                 <th>Email</th>
                                 <th>Role</th>
-                                <th>Created At</th>
+                                <?php if($has_created_at): ?>
+                                    <th>Created At</th>
+                                <?php endif; ?>
                                 <th>Actions</th>
                             </tr>
                         </thead>
@@ -125,32 +142,53 @@ $users = $stmt->fetchAll();
                                             <span class="badge bg-primary ms-1">You</span>
                                         <?php endif; ?>
                                     </td>
-                                    <td><?php echo $user['email']; ?></td>
+                                    <td><?php echo isset($user['email']) ? htmlspecialchars($user['email']) : '-'; ?></td>
                                     <td>
-                                        <span class="badge bg-<?php echo ($user['role'] ?? 'admin') == 'admin' ? 'danger' : 'info'; ?>">
-                                            <?php echo $user['role'] ?? 'admin'; ?>
-                                        </span>
+                                        <td>
+    <span class="badge bg-<?php 
+        echo $user['role'] == 'super_admin' ? 'danger' : 
+             ($user['role'] == 'admin' ? 'warning' : 
+             ($user['role'] == 'manager' ? 'info' : 'secondary')); 
+    ?>">
+        <?php echo ucfirst($user['role'] ?? 'editor'); ?>
+    </span>
+</td>
                                     </td>
-                                    <td><?php echo date('M d, Y', strtotime($user['created_at'])); ?></td>
-                                    <td>
-                                        <a href="edit_user.php?id=<?php echo $user['id']; ?>" class="btn btn-sm btn-warning">
-                                            <i class="fas fa-edit"></i> Edit
-                                        </a>
-                                        <?php if($user['id'] != $_SESSION['admin_id']): ?>
-                                            <a href="?delete=<?php echo $user['id']; ?>" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this user?')">
-                                                <i class="fas fa-trash"></i> Delete
-                                            </a>
-                                        <?php else: ?>
-                                            <button class="btn btn-sm btn-secondary" disabled>
-                                                <i class="fas fa-lock"></i> Cannot Delete Self
-                                            </button>
-                                        <?php endif; ?>
-                                    </td>
+                                    <?php if($has_created_at): ?>
+                                        <td><?php echo isset($user['created_at']) ? date('M d, Y', strtotime($user['created_at'])) : '-'; ?></td>
+                                    <?php endif; ?>
+                                   <td>
+    <!-- Edit Button Logic -->
+    <?php if($_SESSION['admin_role'] == 'super_admin' || $user['id'] == $_SESSION['admin_id']): ?>
+        <a href="edit_user.php?id=<?php echo $user['id']; ?>" class="btn btn-sm btn-warning">
+            <i class="fas fa-edit"></i> Edit
+        </a>
+    <?php else: ?>
+        <button class="btn btn-sm btn-secondary" disabled title="Only Super Admin can edit others">
+            <i class="fas fa-lock"></i> Edit
+        </button>
+    <?php endif; ?>
+    
+    <!-- Delete Button Logic -->
+    <?php if($user['id'] != $_SESSION['admin_id'] && $_SESSION['admin_role'] == 'super_admin'): ?>
+        <a href="?delete=<?php echo $user['id']; ?>" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this user?')">
+            <i class="fas fa-trash"></i> Delete
+        </a>
+    <?php elseif($user['id'] == $_SESSION['admin_id']): ?>
+        <button class="btn btn-sm btn-secondary" disabled>
+            <i class="fas fa-lock"></i> Cannot Delete Self
+        </button>
+    <?php else: ?>
+        <button class="btn btn-sm btn-secondary" disabled>
+            <i class="fas fa-lock"></i> No Access
+        </button>
+    <?php endif; ?>
+</td>
                                 </tr>
                                 <?php endforeach; ?>
                             <?php else: ?>
                                 <tr>
-                                    <td colspan="6" class="text-center">No users found</td>
+                                    <td colspan="<?php echo $has_created_at ? 6 : 5; ?>" class="text-center">No users found</td>
                                 </tr>
                             <?php endif; ?>
                         </tbody>

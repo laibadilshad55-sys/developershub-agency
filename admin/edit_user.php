@@ -4,7 +4,15 @@ if(!isset($_SESSION['admin_id'])) {
     header('Location: login.php');
     exit();
 }
-require_once '../config/db.php';
+require_once '../config/db.php';  // ← YEH IMPORTANT HAI
+
+require_once 'permissions.php';
+
+// Check permission
+if(!hasPermission('view_services')) {
+    header('Location: dashboard.php?error=access_denied');
+    exit();
+}
 
 $id = $_GET['id'];
 $stmt = $pdo->prepare("SELECT * FROM users WHERE id = ?");
@@ -12,21 +20,52 @@ $stmt->execute([$id]);
 $user = $stmt->fetch();
 
 if(!$user) {
-    header('Location: users.php');
+    header('Location: view_users.php');
     exit();
 }
 
+// 🔒 SECURITY CHECK START
+$can_edit = false;
+
+// Case 1: User is editing their OWN profile (allowed)
+if($user['id'] == $_SESSION['admin_id']) {
+    $can_edit = true;
+}
+// Case 2: User is SUPER ADMIN (can edit anyone)
+else if(isset($_SESSION['admin_role']) && $_SESSION['admin_role'] == 'super_admin') {
+    $can_edit = true;
+}
+// Case 3: Anyone else trying to edit others (DENIED)
+else {
+    $can_edit = false;
+}
+
+if(!$can_edit) {
+    header('Location: view_users.php?error=access_denied');
+    exit();
+}
+// 🔒 SECURITY CHECK END
+
 if($_SERVER['REQUEST_METHOD'] == 'POST') {
+    $username = $_POST['username'];
+    $email = $_POST['email'];
+    $role = $_POST['role'];
+    
+    // Extra security: Only Super Admin can change role
+    if($_SESSION['admin_role'] != 'super_admin') {
+        $role = $user['role']; // Keep old role, don't change
+    }
+    
     if(!empty($_POST['password'])) {
         $password = password_hash($_POST['password'], PASSWORD_DEFAULT);
         $stmt = $pdo->prepare("UPDATE users SET username=?, password=?, email=?, role=? WHERE id=?");
-        $stmt->execute([$_POST['username'], $password, $_POST['email'], $_POST['role'], $id]);
+        $stmt->execute([$username, $password, $email, $role, $id]);
     } else {
         $stmt = $pdo->prepare("UPDATE users SET username=?, email=?, role=? WHERE id=?");
-        $stmt->execute([$_POST['username'], $_POST['email'], $_POST['role'], $id]);
+        $stmt->execute([$username, $email, $role, $id]);
     }
     
-    header('Location: users.php?msg=updated');
+    header('Location: view_users.php?msg=updated');
     exit();
 }
 ?>
@@ -50,7 +89,7 @@ if($_SERVER['REQUEST_METHOD'] == 'POST') {
                         <form method="POST">
                             <div class="mb-3">
                                 <label>Username *</label>
-                                <input type="text" name="username" class="form-control" value="<?php echo $user['username']; ?>" required>
+                                <input type="text" name="username" class="form-control" value="<?php echo htmlspecialchars($user['username']); ?>" required>
                             </div>
                             <div class="mb-3">
                                 <label>Password (Leave blank to keep same)</label>
@@ -58,18 +97,24 @@ if($_SERVER['REQUEST_METHOD'] == 'POST') {
                             </div>
                             <div class="mb-3">
                                 <label>Email *</label>
-                                <input type="email" name="email" class="form-control" value="<?php echo $user['email']; ?>" required>
+                                <input type="email" name="email" class="form-control" value="<?php echo htmlspecialchars($user['email']); ?>" required>
                             </div>
                             <div class="mb-3">
                                 <label>Role</label>
-                                <select name="role" class="form-control">
-                                    <option value="admin" <?php echo $user['role'] == 'admin' ? 'selected' : ''; ?>>Admin</option>
-                                    <option value="editor" <?php echo $user['role'] == 'editor' ? 'selected' : ''; ?>>Editor</option>
-                                    <option value="viewer" <?php echo $user['role'] == 'viewer' ? 'selected' : ''; ?>>Viewer</option>
+                                <select name="role" class="form-control" 
+                                    <?php echo $_SESSION['admin_role'] != 'super_admin' ? 'disabled' : ''; ?>>
+                                    <option value="super_admin" <?php echo ($user['role'] ?? '') == 'super_admin' ? 'selected' : ''; ?>>Super Admin</option>
+                                    <option value="admin" <?php echo ($user['role'] ?? '') == 'admin' ? 'selected' : ''; ?>>Admin</option>
+                                    <option value="manager" <?php echo ($user['role'] ?? '') == 'manager' ? 'selected' : ''; ?>>Manager</option>
+                                    <option value="editor" <?php echo ($user['role'] ?? '') == 'editor' ? 'selected' : ''; ?>>Editor</option>
+                                    <option value="viewer" <?php echo ($user['role'] ?? '') == 'viewer' ? 'selected' : ''; ?>>Viewer</option>
                                 </select>
+                                <?php if($_SESSION['admin_role'] != 'super_admin'): ?>
+                                    <small class="text-danger">Only Super Admin can change role</small>
+                                <?php endif; ?>
                             </div>
                             <button type="submit" class="btn btn-primary">Update User</button>
-                            <a href="users.php" class="btn btn-secondary">Cancel</a>
+                            <a href="view_users.php" class="btn btn-secondary">Cancel</a>
                         </form>
                     </div>
                 </div>

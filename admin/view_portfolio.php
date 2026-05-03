@@ -5,9 +5,16 @@ if(!isset($_SESSION['admin_id'])) {
     exit();
 }
 require_once '../config/db.php';
+require_once 'permissions.php';
 
-// Handle delete
-if(isset($_GET['delete'])) {
+// Check if user has permission to view portfolio
+if(!hasPermission('view_portfolio')) {
+    header('Location: dashboard.php?error=access_denied');
+    exit();
+}
+
+// Handle delete - ONLY if user has delete_portfolio permission (Super Admin and Admin only)
+if(isset($_GET['delete']) && hasPermission('delete_portfolio')) {
     $id = $_GET['delete'];
     $stmt = $pdo->prepare("DELETE FROM portfolio WHERE id = ?");
     $stmt->execute([$id]);
@@ -26,6 +33,7 @@ $portfolio = $stmt->fetchAll();
     <title>Manage Portfolio - DevelopersHub</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
     <style>
         .sidebar {
             min-height: 100vh;
@@ -34,41 +42,64 @@ $portfolio = $stmt->fetchAll();
             left: 0;
             top: 0;
             width: 250px;
+            z-index: 100;
         }
+        
         .sidebar .nav-link {
             color: white;
             padding: 15px 20px;
             transition: all 0.3s;
+            display: block;
         }
+        
         .sidebar .nav-link:hover {
             background: #34495e;
             padding-left: 30px;
         }
+        
+        .sidebar .nav-link.active {
+            background: #3498db;
+        }
+        
         .sidebar .nav-link i {
             margin-right: 10px;
+            width: 20px;
         }
+        
         .main-content {
             margin-left: 250px;
             padding: 20px;
+            background: #f5f5f5;
+            min-height: 100vh;
         }
+        
         .portfolio-card {
             transition: transform 0.3s, box-shadow 0.3s;
             margin-bottom: 20px;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
         }
+        
         .portfolio-card:hover {
             transform: translateY(-5px);
             box-shadow: 0 10px 30px rgba(0,0,0,0.15);
         }
+        
         .card-img-top {
             height: 200px;
             object-fit: cover;
             width: 100%;
         }
+        
         @media (max-width: 768px) {
             .sidebar {
                 width: 100%;
                 position: relative;
+                min-height: auto;
             }
+            
             .main-content {
                 margin-left: 0;
             }
@@ -76,6 +107,7 @@ $portfolio = $stmt->fetchAll();
     </style>
 </head>
 <body>
+
     <div class="container-fluid">
         <div class="row">
             <div class="col-md-2 p-0 sidebar">
@@ -92,9 +124,11 @@ $portfolio = $stmt->fetchAll();
                         <a href="../index.php" class="btn btn-success me-2" target="_blank">
                             <i class="fas fa-globe"></i> View Website
                         </a>
+                        <?php if(hasPermission('add_portfolio')): ?>
                         <a href="add_portfolio.php" class="btn btn-primary">
                             <i class="fas fa-plus"></i> Add New Project
                         </a>
+                        <?php endif; ?>
                     </div>
                 </div>
                 
@@ -128,12 +162,23 @@ $portfolio = $stmt->fetchAll();
                                     </p>
                                 </div>
                                 <div class="card-footer bg-transparent">
+                                    <!-- Edit Button - Sirf users with edit_portfolio permission -->
+                                    <?php if(hasPermission('edit_portfolio')): ?>
                                     <a href="edit_portfolio.php?id=<?php echo $project['id']; ?>" class="btn btn-sm btn-warning">
                                         <i class="fas fa-edit"></i> Edit
                                     </a>
+                                    <?php endif; ?>
+                                    
+                                    <!-- Delete Button - Sirf users with delete_portfolio permission -->
+                                    <?php if(hasPermission('delete_portfolio')): ?>
                                     <a href="?delete=<?php echo $project['id']; ?>" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this project?')">
                                         <i class="fas fa-trash"></i> Delete
                                     </a>
+                                    <?php endif; ?>
+                                    
+                                    <?php if(!hasPermission('edit_portfolio') && !hasPermission('delete_portfolio')): ?>
+                                    <span class="text-muted">(Read only)</span>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         </div>

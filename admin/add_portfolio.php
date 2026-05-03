@@ -4,7 +4,15 @@ if(!isset($_SESSION['admin_id'])) {
     header('Location: login.php');
     exit();
 }
-require_once '../config/db.php';
+require_once '../config/db.php';  // ← YEH IMPORTANT HAI
+
+require_once 'permissions.php';
+
+// Check permission
+if(!hasPermission('view_services')) {
+    header('Location: dashboard.php?error=access_denied');
+    exit();
+}
 
 if($_SERVER['REQUEST_METHOD'] == 'POST') {
     $title = $_POST['title'];

@@ -5,9 +5,10 @@ if(!isset($_SESSION['admin_id'])) {
     exit();
 }
 require_once '../config/db.php';
+require_once 'permissions.php';
 
-// Update status
-if(isset($_POST['update_status'])) {
+// Update status - ONLY if user has permission
+if(isset($_POST['update_status']) && hasPermission('edit_inquiries')) {
     $id = $_POST['id'];
     $status = $_POST['status'];
     $stmt = $pdo->prepare("UPDATE inquiries SET status = ? WHERE id = ?");
@@ -16,8 +17,8 @@ if(isset($_POST['update_status'])) {
     exit();
 }
 
-// Handle delete
-if(isset($_GET['delete'])) {
+// Handle delete - ONLY if user has permission
+if(isset($_GET['delete']) && hasPermission('delete_inquiries')) {
     $stmt = $pdo->prepare("DELETE FROM inquiries WHERE id = ?");
     $stmt->execute([$_GET['delete']]);
     header('Location: view_inquiries.php?msg=deleted');
@@ -130,9 +131,13 @@ $inquiries = $stmt->fetchAll();
                                     </td>
                                     <td><?php echo date('M d, Y', strtotime($inquiry['created_at'])); ?></td>
                                     <td>
+                                        <!-- View Button - Sabko dikhega -->
                                         <button class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#viewModal<?php echo $inquiry['id']; ?>">
                                             <i class="fas fa-eye"></i> View
                                         </button>
+                                        
+                                        <!-- Status Update - Sirf Admin aur Super Admin -->
+                                        <?php if(hasPermission('edit_inquiries')): ?>
                                         <form method="POST" style="display: inline-block;">
                                             <input type="hidden" name="id" value="<?php echo $inquiry['id']; ?>">
                                             <select name="status" onchange="this.form.submit()" class="form-select form-select-sm d-inline-block w-auto">
@@ -142,10 +147,15 @@ $inquiries = $stmt->fetchAll();
                                             </select>
                                             <input type="hidden" name="update_status" value="1">
                                         </form>
+                                        <?php endif; ?>
+                                        
+                                        <!-- Delete Button - Sirf Super Admin -->
+                                        <?php if(hasPermission('delete_inquiries')): ?>
                                         <a href="?delete=<?php echo $inquiry['id']; ?>" class="btn btn-sm btn-danger" onclick="return confirm('Delete this inquiry?')">
                                             <i class="fas fa-trash"></i> Delete
                                         </a>
-                                    </td>
+                                        <?php endif; ?>
+                                     </td>
                                 </tr>
                                 
                                 <!-- View Modal -->

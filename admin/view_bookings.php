@@ -5,9 +5,16 @@ if(!isset($_SESSION['admin_id'])) {
     exit();
 }
 require_once '../config/db.php';
+require_once 'permissions.php';
 
-// Update status
-if(isset($_POST['update_status'])) {
+// Check if user has permission to view bookings
+if(!hasPermission('view_bookings')) {
+    header('Location: dashboard.php?error=access_denied');
+    exit();
+}
+
+// Update status - ONLY if user has edit_bookings permission
+if(isset($_POST['update_status']) && hasPermission('edit_bookings')) {
     $id = $_POST['id'];
     $status = $_POST['status'];
     $stmt = $pdo->prepare("UPDATE bookings SET status = ? WHERE id = ?");
@@ -16,8 +23,8 @@ if(isset($_POST['update_status'])) {
     exit();
 }
 
-// Handle delete
-if(isset($_GET['delete'])) {
+// Handle delete - ONLY if user has delete_bookings permission (only Super Admin)
+if(isset($_GET['delete']) && hasPermission('delete_bookings')) {
     $stmt = $pdo->prepare("DELETE FROM bookings WHERE id = ?");
     $stmt->execute([$_GET['delete']]);
     header('Location: view_bookings.php?msg=deleted');
@@ -119,9 +126,9 @@ $bookings = $stmt->fetchAll();
                                     <td><?php echo htmlspecialchars($booking['client_name']); ?></td>
                                     <td><?php echo $booking['client_email']; ?></td>
                                     <td><?php echo $booking['client_phone']; ?></td>
-                                    <tr><?php echo date('M d, Y', strtotime($booking['appointment_date'])); ?></td>
+                                    <td><?php echo date('M d, Y', strtotime($booking['appointment_date'])); ?></td>
                                     <td><?php echo date('h:i A', strtotime($booking['appointment_time'])); ?></td>
-                                    <tr><?php echo $booking['service_type']; ?></td>
+                                    <td><?php echo $booking['service_type']; ?></td>
                                     <td>
                                         <span class="badge bg-<?php 
                                             echo $booking['status'] == 'pending' ? 'warning' : ($booking['status'] == 'confirmed' ? 'success' : ($booking['status'] == 'completed' ? 'info' : 'danger')); 
@@ -130,9 +137,13 @@ $bookings = $stmt->fetchAll();
                                         </span>
                                     </td>
                                     <td>
+                                        <!-- View Button - Sabko dikhega -->
                                         <button class="btn btn-sm btn-info" data-bs-toggle="modal" data-bs-target="#viewModal<?php echo $booking['id']; ?>">
                                             <i class="fas fa-eye"></i> View
                                         </button>
+                                        
+                                        <!-- Status Update - Sirf Admin, Manager aur Super Admin -->
+                                        <?php if(hasPermission('edit_bookings')): ?>
                                         <form method="POST" style="display: inline-block;">
                                             <input type="hidden" name="id" value="<?php echo $booking['id']; ?>">
                                             <select name="status" onchange="this.form.submit()" class="form-select form-select-sm d-inline-block w-auto">
@@ -143,9 +154,21 @@ $bookings = $stmt->fetchAll();
                                             </select>
                                             <input type="hidden" name="update_status" value="1">
                                         </form>
+                                        <?php endif; ?>
+                                        
+                                        <!-- Delete Button - Sirf Super Admin -->
+                                        <?php if(hasPermission('delete_bookings')): ?>
                                         <a href="?delete=<?php echo $booking['id']; ?>" class="btn btn-sm btn-danger" onclick="return confirm('Delete this booking?')">
-                                            <i class="fas fa-trash"></i>
+                                            <i class="fas fa-trash"></i> Delete
                                         </a>
+                                        <?php endif; ?>
+                                    </div>
+                                    
+                                    <?php if(!hasPermission('edit_bookings')): ?>
+                                    <div class="mt-2">
+                                        <small class="text-muted">(Status change not allowed)</small>
+                                    </div>
+                                    <?php endif; ?>
                                     </td>
                                 </tr>
                                 

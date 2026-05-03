@@ -1,95 +1,164 @@
-# ==========================================
-# DEVELOPERS HUB AGENCY - COMPLETE .gitignore
-# ==========================================
-
-# === DATABASE FILES ===
-db.php
-developershub.sql
-*.sql
-*.sqlite
-*.db
-config/database.php
-includes/db.php
-
-# === JWT & AUTHENTICATION FILES ===
-jwt.php
-jwt_manual.php
-jwt_config.php
-jwt_secret.php
-auth_config.php
-api_keys.php
-*.pem
-*.key
-*.crt
-
-# === ENVIRONMENT FILES ===
+# ===================================
+# Environment & Configuration Files
+# ===================================
 .env
-.env.local
-.env.production
-.env.example  # (track this, but ignore .env)
+.env.*
+!.env.example
+config/db.php
+config/database.php
+config/jwt.php
+config/secrets.php
+*.env
+*.env.local
+*.env.production
+*.env.development
 
-# === LOG FILES ===
-*.log
-error_log
-logs/
-debug.log
+# ===================================
+# PHP & Composer
+# ===================================
+vendor/
+composer.phar
+composer.lock
+composer.json.bak
+*.phar
 
-# === BACKUP FILES ===
-*.bak
-*.backup
-*.old
+# ===================================
+# Database & SQL
+# ===================================
+*.sql
+*.sql.gz
+*.db
+*.sqlite
+database.sql
+backup.sql
+*.sql.bak
+
+# ===================================
+# IDE & Editor Files
+# ===================================
+.vscode/
+.idea/
 *.swp
-
-# === OS FILES ===
+*.swo
+*~
 .DS_Store
 Thumbs.db
 desktop.ini
+.project
+.classpath
+.settings/
+*.sublime-*
 
-# === IDE FILES ===
-.vscode/
-.idea/
-*.code-workspace
+# ===================================
+# Logs & Debug Files
+# ===================================
+*.log
+*.error
+*.debug
+logs/
+error_log
+debug.log
+system.log
+*.log.*
 
-# === TEMP FILES ===
-temp/
-tmp/
-*.tmp
+# ===================================
+# Cache & Temp Files
+# ===================================
 cache/
+tmp/
+temp/
+*.cache
+*.tmp
+*.temp
+*.session
+*.bak
+*.backup
 
-# === UPLOADS ===
+# ===================================
+# Uploads & Media (User Content)
+# ===================================
 uploads/
+public/uploads/
+public/images/
+public/files/
 assets/uploads/
+*.jpg.bak
+*.png.bak
 *.zip
 *.rar
 
-# === SESSION FILES ===
-sessions/
-session_*
+# ===================================
+# Security & Keys
+# ===================================
+*.key
+*.pem
+*.crt
+*.csr
+*.p12
+private.key
+public.key
+*.secret
+secrets/
+keys/
 
-# === TEST FILES (optional) ===
-test_*.php
-*_test.php
-debug_*.php
-
-# === COMPOSER (if using) ===
-vendor/
-composer.lock
-composer.phar
-
-# === NODE MODULES ===
+# ===================================
+# Node.js & NPM (if used)
+# ===================================
 node_modules/
+npm-debug.log
+yarn-debug.log
+yarn-error.log
 package-lock.json
+yarn.lock
+.bin/
 
-# === ERROR REPORTS ===
-error_report.txt
-php_errors.log
+# ===================================
+# OS Generated Files
+# ===================================
+.DS_Store
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+*.dll
+*.exe
 
-# Environment files (real ones)
-.env
-.env.local
-.env.production
-!.env.example   # Track example file
+# ===================================
+# Testing & Coverage
+# ===================================
+tests/_output/
+tests/_support/
+coverage/
+*.cov
+phpunit.xml
+.phpunit.result.cache
 
-# Config with real credentials
-config/database.php
-config/load_env.php  # No, keep this - it doesn't contain secrets
+# ===================================
+# Deployment & Archive
+# ===================================
+*.tar
+*.tar.gz
+*.zip
+*.rar
+*.7z
+*.bz2
+dist/
+build/
+release/
+
+# ===================================
+# Documentation (Compiled)
+# ===================================
+docs/_build/
+docs/api/
+*.pdf
+*.epub
+
+# ===================================
+# Misc
+# ===================================
+.htaccess.bak
+.htaccess.local
+.cpanel.yml
+*.pid
+*.lock

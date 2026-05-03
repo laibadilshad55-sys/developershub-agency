@@ -4,17 +4,12 @@ if(!isset($_SESSION['admin_id'])) {
     header('Location: login.php');
     exit();
 }
-require_once '../config/db.php';
 
-// Handle delete
-if(isset($_GET['delete']) && $_GET['delete'] != $_SESSION['admin_id']) {
-    $stmt = $pdo->prepare("DELETE FROM users WHERE id = ?");
-    $stmt->execute([$_GET['delete']]);
-    header('Location: users.php?msg=deleted');
+// Only super_admin can access this page
+if($_SESSION['admin_role'] != 'super_admin') {
+    header('Location: dashboard.php?error=access_denied');
     exit();
 }
-
-$users = $pdo->query("SELECT * FROM users ORDER BY created_at DESC")->fetchAll();
 ?>
 <!DOCTYPE html>
 <html lang="en">
